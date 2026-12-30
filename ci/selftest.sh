@@ -140,7 +140,8 @@ done
 mkdir -p "$proj_loc/$app_name/$app_name.xcodeproj"
 echo "// mock pbxproj" > "$proj_loc/$app_name/$app_name.xcodeproj/project.pbxproj"
 echo "Xcode Project Location: $proj_loc/$app_name"
-echo "Warning: The following keys in your manifest.json are not supported by your current version of Safari: side_panel"
+echo "Warning: The following keys in your manifest.json are not supported by your current version of Safari:"
+printf '\tside_panel\n\tupdate_url\n'
 MOCK
 
 cat > "$mockbin/xcodebuild" <<'MOCK'
@@ -165,17 +166,19 @@ done
 app_name="$(basename "$proj" .xcodeproj)"
 if [ "$is_list" -eq 1 ]; then
   if [ "$is_json" -eq 1 ]; then
-    printf '{"project":{"name":"%s","schemes":["%s (macOS)","%s (iOS)"]}}\n' "$app_name" "$app_name" "$app_name"
+    printf '{"project":{"name":"%s","schemes":["%s (iOS)","%s (macOS)"]}}\n' "$app_name" "$app_name" "$app_name"
   else
-    printf 'Information about project "%s":\n    Schemes:\n        %s (macOS)\n        %s (iOS)\n' "$app_name" "$app_name" "$app_name"
+    printf 'Information about project "%s":\n    Schemes:\n        %s (iOS)\n        %s (macOS)\n' "$app_name" "$app_name" "$app_name"
   fi
   exit 0
 fi
 if [ -n "$dest" ]; then
   [ "$dest" = "generic/platform=iOS Simulator" ] || { echo "unexpected destination: $dest" >&2; exit 1; }
+  case "$scheme" in *"(iOS)") ;; *) echo "wrong iOS scheme: $scheme" >&2; exit 1 ;; esac
   app_dir="$derived/Build/Products/Debug-iphonesimulator/$app_name.app"
   mkdir -p "$app_dir/PlugIns/$app_name Extension.appex"
 else
+  case "$scheme" in *"(macOS)") ;; *) echo "wrong macOS scheme: $scheme" >&2; exit 1 ;; esac
   app_dir="$derived/Build/Products/Debug/$app_name.app"
   mkdir -p "$app_dir/Contents/PlugIns/$app_name Extension.appex"
 fi
@@ -185,29 +188,34 @@ chmod +x "$mockbin/xcrun" "$mockbin/xcodebuild"
 
 summary_file="$tmp/summary.md"
 PATH="$mockbin:$PATH" \
-  CI_APP_NAME="My Chrome Ext" \
-  CI_BUNDLE_ID="com.example.mychromeext" \
+  CI_APP_NAME="macOS Helper" \
+  CI_BUNDLE_ID="com.example.macoshelper" \
   CI_OUT_DIR="$tmp/out" \
   CI_WORK_DIR="$tmp/out/work" \
   GITHUB_STEP_SUMMARY="$summary_file" \
   bash -c 'ci/convert.sh && ci/build-macos.sh && ci/build-ios.sh' >/dev/null
 
-[ -s "$tmp/out/my-chrome-ext-xcode-project.zip" ] || fail "missing zipped Xcode project"
-[ -s "$tmp/out/my-chrome-ext-macos-unsigned.app.zip" ] || fail "missing macOS unsigned app zip"
-[ -s "$tmp/out/my-chrome-ext-ios-simulator.app.zip" ] || fail "missing iOS Simulator app zip"
+[ -s "$tmp/out/macos-helper-xcode-project.zip" ] || fail "missing zipped Xcode project"
+[ -s "$tmp/out/macos-helper-macos-unsigned.app.zip" ] || fail "missing macOS unsigned app zip"
+[ -s "$tmp/out/macos-helper-ios-simulator.app.zip" ] || fail "missing iOS Simulator app zip"
 grep -q "side_panel" "$tmp/out/packager-report.txt" || fail "packager warning missing from packager-report.txt"
-grep -q "side_panel" "$summary_file" || fail "packager warning missing from GITHUB_STEP_SUMMARY"
+grep -q "side_panel" "$summary_file" || fail "indented packager warning key side_panel missing from GITHUB_STEP_SUMMARY"
+grep -q "update_url" "$summary_file" || fail "indented packager warning key update_url missing from GITHUB_STEP_SUMMARY"
 
 # Single-platform skips work cleanly.
 skip_ios="$(CI_PLATFORMS=macos bash ci/build-ios.sh)"
 case "$skip_ios" in *"Skipping iOS build"*) ;; *) fail "CI_PLATFORMS=macos did not skip iOS build" ;; esac
 skip_mac="$(CI_PLATFORMS=ios bash ci/build-macos.sh)"
 case "$skip_mac" in *"Skipping macOS build"*) ;; *) fail "CI_PLATFORMS=ios did not skip macOS build" ;; esac
-ok "Mocked convert, warning capture, spaced app names, and macOS/iOS unsigned builds"
+ok "Mocked convert, multi-line warning capture, platform-named apps, and macOS/iOS unsigned builds"
 
-# 6. Workflows are valid, pin versions, use minimal permissions, and reference existing executable scripts.
+# 6. Workflows are valid, pin versions, use minimal permissions, enforce LF on scripts, and reference executable scripts.
 python3 - <<'PY'
 import os, re, stat
+
+with open(".gitattributes", "r", encoding="utf-8") as f:
+    attrs = f.read()
+assert "*.sh text eol=lf" in attrs, ".gitattributes missing LF rule for *.sh"
 
 for wf in (".github/workflows/safari.yml", ".github/workflows/scripts.yml"):
     with open(wf, "r", encoding="utf-8") as f:
@@ -219,6 +227,6 @@ for wf in (".github/workflows/safari.yml", ".github/workflows/scripts.yml"):
         mode = os.stat(match).st_mode
         assert bool(mode & stat.S_IXUSR), f"Script {match} is not executable"
 PY
-ok "Workflow permissions, pinned actions, and executable script references"
+ok "Workflow permissions, pinned actions, LF .gitattributes, and executable script references"
 
 echo "All $passed offline checks passed."

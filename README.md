@@ -1,30 +1,37 @@
 # How do I turn my Chrome extension into a Safari extension without a Mac?
 
-If your Chrome extension is plain JavaScript, HTML, and CSS with no native Swift or Objective-C code, you don't even need a CI pipeline to package it: Apple's [Safari Web Extension Packager in App Store Connect](https://developer.apple.com/documentation/safariservices/packaging-and-distributing-safari-web-extensions-with-app-store-connect) wraps a `.zip` of your extension into macOS and iOS apps right in your browser (using the 25 monthly Xcode Cloud hours included in the US$99/year Apple Developer Program).
+For a plain JavaScript, HTML, and CSS extension, Apple's [Safari Web Extension Packager in App Store Connect](https://developer.apple.com/documentation/safariservices/packaging-and-distributing-safari-web-extensions-with-app-store-connect) wraps a `.zip` of your extension into macOS and iOS apps right in your browser. It needs no Mac, no Xcode, and no CI pipeline, and it uses the 25 monthly Xcode Cloud hours included in Apple's US$99/year Developer Program.
 
-This repository adds what App Store Connect's browser packager does not give you: a free public GitHub Actions workflow on `xcode-27` that needs **no Apple account**, checks your `manifest.json` for Chrome-to-Safari gaps, runs `xcrun safari-web-extension-packager` and prints what Safari doesn't support, compiles both the macOS app and the iOS Simulator app unsigned, and saves the generated Xcode project as a downloadable `.zip` so you can keep it in Git, add native Swift code (`nativeMessaging`, App Groups), or sign with Developer ID outside the Mac App Store.
+This template adds what App Store Connect does not give you: a free public GitHub Actions workflow on `xcode-27` with no Apple account required. It checks `manifest.json` for Chrome-to-Safari gaps, runs `xcrun safari-web-extension-packager` and prints what Safari flags, compiles the macOS and iOS Simulator apps unsigned, and uploads the self-contained Xcode project as a `.zip` for Git, native Swift code, or Developer ID distribution outside the Mac App Store.
 
-## Start with the free way
+## Start without renting a Mac
 
 ### Option 1: App Store Connect in your browser (plain web extensions, Apple Developer account)
 
-If you already pay US$99/year for the [Apple Developer Program](https://developer.apple.com/programs/) and your extension needs no custom Swift code:
+If you already belong to the [Apple Developer Program](https://developer.apple.com/programs/) and need no custom Swift or Objective-C code:
 
-1. In [App Store Connect](https://appstoreconnect.apple.com/), open **Apps**, click **+**, choose **New App**, pick **macOS**, **iOS**, or both, enter a reverse-DNS bundle ID and SKU, and create the record ([Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)).
-2. Open **Users and Access**, choose the **Xcode Cloud** tab, select **Safari Web Extension Packager**, and click **Upload**.
-3. Upload a `.zip` containing your `manifest.json` and all scripts, HTML, CSS, and icon files. Safari 15.4+ supports both Manifest V2 and Manifest V3.
-4. Review any reported compatibility exceptions against [Apple's browser compatibility guide](https://developer.apple.com/documentation/safariservices/assessing-your-safari-web-extension-s-browser-compatibility).
-5. Test the packaged build on your devices through [TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/) and submit to the App Store in the browser. The packaged iOS app and extension also run on iPadOS and visionOS.
+1. In [App Store Connect](https://appstoreconnect.apple.com/), open **Apps**, click **+**, choose **New App**, pick **macOS**, **iOS**, or both, enter a reverse-DNS bundle ID and SKU, and click **Create** ([Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)).
+2. Open **Users and Access** (under the **…** menu if hidden), pick the **Xcode Cloud** tab, select **Safari Web Extension Packager**, and click **Upload**.
+3. Upload a `.zip` containing `manifest.json` and all scripts, HTML, CSS, and icon files. Safari 15.4+ supports Manifest V2 and Manifest V3.
+4. Review reported exceptions against [Apple's browser compatibility guide](https://developer.apple.com/documentation/safariservices/assessing-your-safari-web-extension-s-browser-compatibility), test through [TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/), and submit in your browser. The packaged iOS app also runs on iPadOS and visionOS.
 
-### Option 2: This template on GitHub Actions (no Apple account, free on public repos)
+### Option 2: This template on GitHub Actions (free on public repos, no Apple account)
 
-1. **Create your repository from this template.** Click **Use this template** on GitHub, choose **Public** so GitHub's standard `xcode-27` macOS runner is free, and clone it on Windows or Linux.
-2. **Drop in your Chrome extension.** Replace the files in `extension/` with your built Manifest V2 or V3 extension (including `manifest.json` and all referenced scripts, HTML, CSS, and icons). To use a different folder, app name, bundle ID, or platform (`both`, `macos`, `ios`), edit the defaults in `.github/workflows/safari.yml` or pass them under **Actions -> Safari Extension -> Run workflow**.
-3. **Push to `main` and download the outputs.** Open the **Actions** tab, read the Safari compatibility summary in the workflow log, and download the generated Xcode project (`.zip`) and unsigned macOS and iOS Simulator app bundles.
+1. Click **Use this template** on GitHub, choose **Public** so GitHub's standard `xcode-27` runner is free, and clone the repo on Windows or Linux.
+2. Replace the files in `extension/` with your built Manifest V2 or V3 extension, then update your defaults in `.github/workflows/safari.yml` (or pass them under **Actions -> Safari Extension -> Run workflow**).
+3. Push to `main`, read the Safari compatibility summary in the **Actions** log, and download the generated Xcode project (`.zip`) and unsigned app bundles.
 
-### Adding this workflow to an existing Chrome extension repo
+### Copying this workflow into your own repo (Windows or Linux)
 
-Copy `.github/workflows/safari.yml` and `ci/` into your repository, point `CI_EXTENSION_DIR` at your built extension folder (add your `npm ci && npm run build` step before `ci/check-manifest.sh` if your extension uses Vite, Webpack, WXT, or Plasmo), and mark the scripts executable from Windows PowerShell, Git Bash, or Linux before committing:
+Copy `.github/workflows/safari.yml`, `ci/`, and `.gitattributes` (keeps LF line endings on `ci/*.sh` under Windows `core.autocrlf=true`) into your repo, then update these settings in `.github/workflows/safari.yml`:
+
+- **`CI_EXTENSION_DIR` and `inputs.extension_dir.default`:** change `extension` to your built extension folder (such as `dist`, `build`, or `.output/chrome-mv3`). If your built files are not committed, add your build step (for example `npm ci && npm run build`) right before `ci/check-manifest.sh`.
+- **`CI_APP_NAME` and `inputs.app_name.default`:** change `SafariExtStarter` to your extension's app name.
+- **`CI_BUNDLE_ID` and `inputs.bundle_id.default`:** change `com.example.safariextstarter` to your own reverse-DNS bundle ID (for example `com.yourcompany.myextension`). Apple's packager assigns `<bundle-id>.Extension` to the embedded extension target.
+- **`CI_PLATFORMS` and `inputs.platforms.default`:** leave `both`, or set `macos` or `ios`.
+- **`branches: [main]`:** change `main` if your default branch has another name (such as `master`).
+
+Stage the shell scripts with executable bits from Windows PowerShell, Git Bash, or Linux before committing, because Windows NTFS does not preserve POSIX file modes:
 
 ```sh
 git add --chmod=+x ci/*.sh
@@ -32,23 +39,22 @@ git add --chmod=+x ci/*.sh
 
 ## What comes out
 
-Every push to `main` and every pull request runs two workflows with `permissions: contents: read` and no secrets. Live GitHub Actions execution on `xcode-27` is **pending the first run**. The exact `xcrun safari-web-extension-packager` and unsigned `xcodebuild` commands were run on a Mac mini M6 with Xcode 27.3 on December 30, 2026: 5 seconds converting the Manifest V3 starter extension, 11 seconds building the macOS app, and 9 seconds building the iOS Simulator app (34 seconds across 6 verification steps).
+Every push to `main` and every pull request runs two workflows with `permissions: contents: read` and no secrets. Live GitHub Actions execution on `xcode-27` is **pending the first run**.
 
-| Workflow / Job | Runner | Needs Apple account? | Artifact | What it gives you |
-| --- | --- | --- | --- | --- |
-| `Safari Extension` / `package-and-build` | `xcode-27` | No | `safari-xcode-project` (`*-xcode-project.zip`, `packager-report.txt`, `manifest-audit.txt`) | Self-contained Xcode project (`--copy-resources`) plus every warning from `safari-web-extension-packager` and our static manifest check. Pending the first run on GitHub Actions. |
-| `Safari Extension` / `package-and-build` | `xcode-27` | No | `safari-macos-unsigned-app` (`*-macos-unsigned.app.zip`) | Unsigned macOS container `.app` with embedded Safari Web Extension `.appex`. Pending the first run on GitHub Actions. |
-| `Safari Extension` / `package-and-build` | `xcode-27` | No | `safari-ios-simulator-app` (`*-ios-simulator.app.zip`) | Unsigned iOS Simulator container `.app` with embedded `.appex` (`generic/platform=iOS Simulator`). Pending the first run on GitHub Actions. |
-| `Scripts` / `selftest` | `ubuntu-slim` | No | None | Runs `ci/selftest.sh` in seconds to check shell syntax, starter manifest/icons, compatibility detection, and mocked conversion/build scripts. |
+| Workflow / Job | Runner | Artifact | What it gives you |
+| --- | --- | --- | --- |
+| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-xcode-project` (`*-xcode-project.zip`, `packager-report.txt`, `manifest-audit.txt`) | Self-contained Xcode project (`--copy-resources`) plus every warning from `safari-web-extension-packager` and our manifest check. Pending the first run. |
+| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-macos-unsigned-app` (`*-macos-unsigned.app.zip`) | Unsigned macOS `.app` with embedded Safari Web Extension `.appex`. Pending the first run. |
+| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-ios-simulator-app` (`*-ios-simulator.app.zip`) | Unsigned iOS Simulator `.app` with embedded `.appex` (`generic/platform=iOS Simulator`). Pending the first run. |
+| `Scripts` / `selftest` | `ubuntu-slim` | None | Runs `ci/selftest.sh` to check shell syntax, starter manifest/icons, compatibility detection, and mocked conversion/build scripts. |
 
 ## Signing from Windows (no Mac required)
 
-How you sign depends on whether you have custom Swift or Objective-C code:
+For a **pure web extension**, skip manual signing: App Store Connect's browser packager signs and builds your macOS and iOS apps on Apple's servers.
 
-1. **Pure web extension (no custom native code):** Skip manual signing and upload your extension `.zip` to App Store Connect's Safari Web Extension Packager in your browser. Apple signs and packages the macOS and iOS builds on its own servers using your included Xcode Cloud hours, so you don't need `.p12` certificates or provisioning profiles.
-2. **Generated Xcode project (native Swift, `nativeMessaging`, App Groups, or manual CI archiving):** Unlike a single-target iOS app, a Safari Web Extension Xcode project has **two bundle identifiers per platform**: the containing app (`com.example.myextension`) and the embedded extension target (`com.example.myextension.Extension`). Register both under [Apple Identifiers](https://developer.apple.com/account/resources/identifiers/add/bundleId) and create an **App Store Connect** provisioning profile for each under [Profiles](https://developer.apple.com/account/resources/profiles/add).
+If you keep the **generated Xcode project** (for native Swift, `nativeMessaging`, App Groups, or manual CI archiving), register **two bundle IDs per platform** under [Apple Identifiers](https://developer.apple.com/account/resources/identifiers/add/bundleId) and create an **App Store Connect** profile for each under [Profiles](https://developer.apple.com/account/resources/profiles/add): the containing app (`<bundle-id>`) and the embedded extension (`<bundle-id>.Extension`).
 
-To create your Apple Distribution certificate and `.p12` file from Windows (Git Bash or WSL) without a Mac (`MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `-subj`):
+To create an Apple Distribution certificate and `.p12` on Windows (Git Bash or WSL; `MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `-subj`):
 
 ```sh
 MSYS_NO_PATHCONV=1 openssl req -new -newkey rsa:2048 -nodes \
@@ -56,39 +62,36 @@ MSYS_NO_PATHCONV=1 openssl req -new -newkey rsa:2048 -nodes \
   -subj "/emailAddress=you@example.com/CN=Your Name/C=US"
 ```
 
-Upload `app.csr` at [Apple Certificates](https://developer.apple.com/account/resources/certificates/add), pick **Apple Distribution**, download `distribution.cer`, and export a `.p12` with `-legacy` so macOS `security import` accepts it under OpenSSL 3 (omit `-legacy` on OpenSSL 1.1):
+Upload `app.csr` at [Apple Certificates](https://developer.apple.com/account/resources/certificates/add), choose **Apple Distribution**, download `distribution.cer`, and export a `.p12` with `-legacy` under OpenSSL 3 so macOS Keychain accepts it (omit `-legacy` on OpenSSL 1.1; see [OpenSSL 3 pkcs12 docs](https://docs.openssl.org/3.0/man1/openssl-pkcs12/)):
 
 ```sh
 openssl x509 -inform der -in distribution.cer -out distribution.pem
 openssl pkcs12 -export -legacy -inkey app.key -in distribution.pem -out certificate.p12
 ```
 
-Never commit `app.key`. For automated uploads to App Store Connect, create an API key (`.p8`) with the **App Manager** role under **Users and Access -> Integrations -> App Store Connect API**. If you want to distribute a macOS extension **outside** the Mac App Store, Apple requires a **Developer ID Application** certificate and notarization (`xcrun notarytool`), which App Store Connect's browser packager does not support ([Distributing your Safari web extension](https://developer.apple.com/documentation/safariservices/distributing-your-safari-web-extension)).
+Never commit `app.key`. For automated App Store Connect uploads, create an API key (`.p8`) with the **App Manager** role under **Users and Access -> Integrations -> App Store Connect API**. Distributing a macOS extension **outside** the Mac App Store requires a **Developer ID Application** certificate and notarization (`xcrun notarytool`), which App Store Connect's browser packager does not support ([Distributing your Safari web extension](https://developer.apple.com/documentation/safariservices/distributing-your-safari-web-extension)).
 
 ## What goes wrong and why
 
 | What fails | Why it happens and how to handle it | Source |
 | --- | --- | --- |
-| Extension packages cleanly, then silently misses features in Safari | Safari ignores unsupported manifest keys and JS APIs instead of refusing to install. `webRequestBlocking` (use `declarativeNetRequest`), `identity` (run OAuth in a new tab), `side_panel`, `update_url`, `notifications`, `downloads`, `history`, `bookmarks`, `proxy`, `privacy`, `browsingData`, `management`, `omnibox`, `sessions`, `search`, and `topSites` are unsupported; `storage.sync` stores locally only; iOS also omits `contextMenus`/`menus`, `devtools`, and `windows.create`/`remove`/`update`. Safari 27.3 added `offscreen`. `ci/check-manifest.sh` and `ci/convert.sh` flag these in every run. | [Apple compatibility guide](https://developer.apple.com/documentation/safariservices/assessing-your-safari-web-extension-s-browser-compatibility), [Safari 27.3 release notes](https://developer.apple.com/documentation/safari-release-notes/safari-27_3-release-notes), [MDN manifest table](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Browser_compatibility_for_manifest.json), [MDN JS API table](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Browser_support_for_JavaScript_APIs) |
-| Older tutorials say `safari-web-extension-converter` | Apple renamed the tool to `safari-web-extension-packager`. On Xcode 27.3, `safari-web-extension-converter` remains a symlink to `safari-web-extension-packager`, so this template calls `xcrun safari-web-extension-packager` directly. | [Packaging a Web Extension for Safari](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) |
-| Downloaded Xcode project has broken file links | Without `--copy-resources`, `safari-web-extension-packager` references your original extension folder by path instead of copying the files in. `ci/convert.sh` passes `--copy-resources` so the zipped Xcode project is self-contained. | [Packaging a Web Extension for Safari](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) |
+| Extension packages cleanly, then misses features in Safari | Safari ignores unsupported manifest keys and JS APIs instead of refusing to install. `webRequestBlocking` (use `declarativeNetRequest`), `identity` (run OAuth in a new tab), `side_panel`, `update_url`, `notifications`, `downloads`, `history`, `bookmarks`, `proxy`, `privacy`, `browsingData`, `management`, `omnibox`, `sessions`, `search`, and `topSites` are unsupported; `storage.sync` stores locally only; iOS also omits `contextMenus`/`menus`, `devtools`, and `windows.create`/`remove`/`update`. Safari 27.3 added `offscreen`. `ci/check-manifest.sh` and `ci/convert.sh` flag these on every run. | [Apple compatibility guide](https://developer.apple.com/documentation/safariservices/assessing-your-safari-web-extension-s-browser-compatibility), [Safari 27.3 release notes](https://developer.apple.com/documentation/safari-release-notes/safari-27_3-release-notes), [MDN manifest table](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Browser_compatibility_for_manifest.json), [MDN JS API table](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Browser_support_for_JavaScript_APIs) |
+| Older guides say `safari-web-extension-converter` | Apple renamed the tool to `safari-web-extension-packager`. On Xcode 27.3, `safari-web-extension-converter` remains a symlink to `safari-web-extension-packager`; this template calls `xcrun safari-web-extension-packager` directly. | [Packaging a Web Extension for Safari](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) |
+| Downloaded Xcode project has broken file links | Without `--copy-resources`, the packager links to your original extension folder by path instead of copying files in. `ci/convert.sh` passes `--copy-resources` so the zipped project is self-contained. | [Packaging a Web Extension for Safari](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) |
 | Unsigned macOS extension does not show up in Safari | Turn on **Show features for web developers** under **Safari -> Settings -> Advanced**, check **Allow unsigned extensions** under **Developer**, and launch the built `.app` once (or use **Add Temporary Extension...** on a raw folder or zip). Run `pluginkit -mAvvv -p com.apple.Safari.web-extension` to check what Safari sees. | [Running your Safari web extension](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension), [Troubleshooting your Safari web extension](https://developer.apple.com/documentation/safariservices/troubleshooting-your-safari-web-extension) |
-| Trying to test extension JavaScript with XCTest | XCTest only tests native Swift or Objective-C code in the containing app, not the extension's JavaScript APIs or Safari UI. Debug JS in real Safari with Web Inspector. | [Creating a Safari web extension](https://developer.apple.com/documentation/safariservices/creating-a-safari-web-extension) |
-| Manual signing fails on the embedded `.appex` target | A Safari Web Extension Xcode project signs both the container app (`<bundle-id>`) and the extension (`<bundle-id>.Extension`), each needing its own registered App ID and provisioning profile. | [Distributing your Safari web extension](https://developer.apple.com/documentation/safariservices/distributing-your-safari-web-extension) |
-| `Permission denied` on `ci/*.sh` after editing on Windows | Windows NTFS does not preserve POSIX executable bits. Stage scripts with `git add --chmod=+x ci/*.sh`. | Git index mode |
-| `security import` rejects `.p12` with wrong password on macOS | OpenSSL 3 defaults to AES-256-CBC encryption that macOS Keychain rejects. Export with `openssl pkcs12 -export -legacy`. | [GitHub Xcode signing docs](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications) |
-| `xcode-27` runner has Xcode 27.3 as Release Candidate | As of December 30, 2026, GitHub's `xcode-27` image ships finished Xcode 27.2 alongside `Xcode_27.3_Release_Candidate.app`. `ci/xcode.sh 27` picks the newest finished Xcode 27 today (27.2) and switches to 27.3 automatically when GitHub promotes it. | [GitHub `xcode-27` image README](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) |
+| Trying to test extension JS with XCTest | XCTest only tests native Swift or Objective-C code in the container app, not extension JavaScript APIs or Safari UI. Debug JS in real Safari with Web Inspector. | [Creating a Safari web extension](https://developer.apple.com/documentation/safariservices/creating-a-safari-web-extension) |
+| `xcode-27` runner ships Xcode 27.3 as Release Candidate | As of December 30, 2026, `xcode-27` ships finished Xcode 27.2 alongside `Xcode_27.3_Release_Candidate.app`. `ci/xcode.sh 27` picks the newest finished Xcode 27 today (27.2) and switches to 27.3 once GitHub promotes it. | [GitHub `xcode-27` image README](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) |
 
 ## What costs what
 
 - **GitHub Actions (this template):** Free on standard runners (`xcode-27` and `ubuntu-slim`) in **public repositories** ([GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). In **private repositories**, standard macOS runners cost **US$0.062 per minute** (`ubuntu-slim` is US$0.002 per minute), rounded up to whole minutes ([runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing)), using your monthly included allowance first (US$12 on Free, about 193 macOS minutes).
-- **Apple Developer Program and App Store Connect packager:** **US$99 a year** ([Apple Developer Program](https://developer.apple.com/programs/)), which includes **25 compute hours a month** of [Xcode Cloud](https://developer.apple.com/xcode-cloud/) used by App Store Connect's Safari Web Extension Packager, plus TestFlight and App Store distribution.
+- **Apple Developer Program:** **US$99 a year** ([Apple Developer Program](https://developer.apple.com/programs/)), including **25 compute hours a month** of [Xcode Cloud](https://developer.apple.com/xcode-cloud/) used by App Store Connect's packager, plus TestFlight and App Store distribution.
 
 ## When you need real Safari and Web Inspector
 
-GitHub Actions and App Store Connect can package and compile your extension, but neither gives you a live Safari window or Web Inspector to debug WebKit CSS, content scripts, popups, or service-worker bugs on macOS or in the iOS Simulator. If you need to test in real Safari from Windows or Linux, [Roomier](https://roomier.dev/docs/macs) rents a whole Mac mini M6 in Calgary (12 cores, 16 GB of memory, 245 GB of disk with 130 GB free, macOS 27) with Xcode 27.3 and the iPhone simulator already on it, no ID check, and the macOS desktop right in your browser.
+GitHub Actions and App Store Connect package and compile your extension, but neither gives you a live Safari window or Web Inspector to debug WebKit CSS, content scripts, popups, or service-worker bugs. We're [Roomier](https://roomier.dev/docs/macs), and we rent a whole 16 GB Mac mini M6 in Calgary (12 cores, 245 GB of disk with 130 GB free, macOS 27) with Xcode 27.3 and the iPhone simulator already on it, no ID check, and the macOS desktop in your browser.
 
-Note that `npx -y roomier up` is for Expo, React Native, Flutter, Capacitor, Tauri, Electron, and plain Xcode projects, not a raw browser extension folder before conversion. Copy your folder with `npx -y roomier bring` (or `scp`), connect over `npx -y roomier ssh`, run `xcrun safari-web-extension-packager`, and open Safari and Web Inspector in your browser desktop (standard user by default, no `sudo` needed; administrator rights are available if you say so when you order, same price, with less memory). It costs US$139 a month and you can leave on any day and [pay only for the days you had it](https://roomier.dev/mac/order?for=month), or take a day (US$15) or a week (US$59) that ends by itself.
+`npx -y roomier up` is for Expo, React Native, Flutter, Capacitor, Tauri, Electron, and plain Xcode projects, not a raw browser extension folder before conversion, so connect over `npx -y roomier ssh` or the browser desktop (standard user by default, no `sudo` needed; administrator rights are available if you say so when you order, same price, with less memory). It costs US$139 a month and you can leave on any day and [pay only for the days you had it](https://roomier.dev/mac/order?for=month), or take a day (US$15) or a week (US$59) that ends by itself.
 
 ## Pinned versions and what was checked
 
@@ -100,10 +103,10 @@ Checked December 30, 2026:
 
 Verification status:
 
-- **Checked offline (`ci/selftest.sh`):** `bash -n` on all 7 scripts, starter `manifest.json` and PNG icon dimension validation, Chrome-only key/permission and missing-file detection in `ci/check-manifest.sh`, `ci/xcode.sh 27` Release Candidate skipping, mocked end-to-end `ci/convert.sh` / `ci/build-macos.sh` / `ci/build-ios.sh` (including spaced app names, warning capture, and single-platform skips), and workflow permissions/script checks.
-- **Run on a Mac mini M6 (Xcode 27.3, December 30, 2026):** `xcrun safari-web-extension-packager` (5 s), unsigned macOS app + `.appex` build (11 s), and unsigned iOS Simulator app + `.appex` build (9 s), 6 of 6 checks passing in 34 s (run outside GitHub Actions).
+- **Checked offline (`ci/selftest.sh`):** `bash -n` on all 7 scripts, starter manifest and PNG icon sizes, Chrome-only key/permission and missing-file checks, `ci/xcode.sh 27` Release Candidate skipping, mocked `ci/convert.sh` / `ci/build-macos.sh` / `ci/build-ios.sh` (including multi-line warning capture, platform-named apps, and single-platform skips), workflow permissions/pinned actions, and `.gitattributes` LF rules.
+- **Run on a Mac mini M6 (Xcode 27.3, December 30, 2026, outside GitHub Actions):** `xcrun safari-web-extension-packager` (5 s), unsigned macOS app + `.appex` build (11 s), and unsigned iOS Simulator app + `.appex` build (9 s), 6 of 6 checks passing in 34 s.
 - **Pending the first run:** live GitHub Actions `xcode-27` workflow execution and uploaded artifacts (`safari-xcode-project`, `safari-macos-unsigned-app`, `safari-ios-simulator-app`).
-- **Not tried:** clicking through App Store Connect's live Safari Web Extension Packager web UI or real Apple code signing (requires a signed-in Apple Developer account).
+- **Not tried:** clicking through App Store Connect's live browser packager UI, real Apple code signing and Windows OpenSSL `.p12` export against an Apple `.cer`, opening the unsigned `.app` inside real Safari or the iOS Simulator, and live single-platform (`--macos-only` / `--ios-only`) packager runs.
 
 ---
 

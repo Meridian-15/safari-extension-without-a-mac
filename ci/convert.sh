@@ -13,7 +13,7 @@ if [ ! -f "$CI_EXTENSION_DIR/manifest.json" ]; then
 fi
 
 if [ -z "$CI_APP_NAME" ]; then
-  stop "Missing CI_APP_NAME" "Set APP_NAME (or CI_APP_NAME) to a non-empty app name."
+  stop "Missing CI_APP_NAME" "Set CI_APP_NAME (or the app_name workflow input) to a non-empty app name."
 fi
 
 if ! printf '%s' "$CI_BUNDLE_ID" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'; then
@@ -59,7 +59,28 @@ if [ "$rc" -ne 0 ]; then
   stop "safari-web-extension-packager failed (exit $rc)" "Review the packager output above and fix any manifest.json errors."
 fi
 
-warnings="$(grep -iE 'warning|not supported|unsupported|skipped|ignored|cannot|error' "$report" || true)"
+warnings="$(python3 - "$report" <<'PY'
+import re, sys
+
+pattern = re.compile(r"warning|not supported|unsupported|skipped|ignored|cannot|error", re.I)
+with open(sys.argv[1], "r", encoding="utf-8", errors="replace") as f:
+    lines = f.read().splitlines()
+
+out = []
+in_block = False
+for line in lines:
+    if pattern.search(line):
+        out.append(line)
+        in_block = line.rstrip().endswith(":")
+    elif in_block and line and (line[0] in (" ", "\t")):
+        out.append(line)
+    else:
+        in_block = False
+
+if out:
+    sys.stdout.write("\n".join(out))
+PY
+)"
 echo ""
 echo "=== What Safari's packager flagged ==="
 if [ -n "$warnings" ]; then

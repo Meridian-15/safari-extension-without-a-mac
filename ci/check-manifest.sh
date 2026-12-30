@@ -8,7 +8,7 @@ set -euo pipefail
 ext_dir="$CI_EXTENSION_DIR"
 manifest="$ext_dir/manifest.json"
 if [ ! -f "$manifest" ]; then
-  stop "Missing manifest.json" "Could not find $manifest. Set EXTENSION_DIR (or CI_EXTENSION_DIR) to the folder containing your built Chrome extension."
+  stop "Missing manifest.json" "Could not find $manifest. Set CI_EXTENSION_DIR (or the extension_dir workflow input) to the folder containing your built Chrome extension."
 fi
 
 mkdir -p "$CI_OUT_DIR"

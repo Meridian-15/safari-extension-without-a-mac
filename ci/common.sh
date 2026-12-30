@@ -60,6 +60,11 @@ if not schemes:
     sys.exit("No schemes found in Xcode project")
 
 for scheme in schemes:
+    if scheme.lower().endswith(f"({platform})"):
+        sys.stdout.write(scheme)
+        sys.exit(0)
+
+for scheme in schemes:
     if platform in scheme.lower():
         sys.stdout.write(scheme)
         sys.exit(0)
@@ -76,14 +81,14 @@ sys.exit(f"Could not find a {platform} scheme in: {joined}")
 zip_dir() {
   local src="$1" dest="$2"
   rm -f "$dest"
+  mkdir -p "$(dirname "$dest")"
   if command -v ditto >/dev/null 2>&1; then
     ditto -c -k --keepParent "$src" "$dest"
   else
     local parent base abs_dest
     parent="$(cd "$(dirname "$src")" && pwd -P)"
     base="$(basename "$src")"
-    mkdir -p "$(dirname "$dest")"
     abs_dest="$(cd "$(dirname "$dest")" && pwd -P)/$(basename "$dest")"
-    (cd "$parent" && zip -rq "$abs_dest" "$base")
+    (cd "$parent" && zip -ryq "$abs_dest" "$base")
   fi
 }
