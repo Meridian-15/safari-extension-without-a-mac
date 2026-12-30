@@ -39,13 +39,13 @@ git add --chmod=+x ci/*.sh
 
 ## What comes out
 
-Every push to `main` and every pull request runs two workflows with `permissions: contents: read` and no secrets. Live GitHub Actions execution on `xcode-27` is **pending the first run**.
+Every push to `main` and every pull request runs two workflows with `permissions: contents: read` and no secrets. [The first run on GitHub's Mac](https://github.com/Meridian-15/safari-extension-without-a-mac/actions/runs/52649429963) took 2 minutes and 24 seconds on December 30, 2026: 24 s to convert the extension, 48 s for the Mac app, 49 s for the iPhone app.
 
 | Workflow / Job | Runner | Artifact | What it gives you |
 | --- | --- | --- | --- |
-| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-xcode-project` (`*-xcode-project.zip`, `packager-report.txt`, `manifest-audit.txt`) | Self-contained Xcode project (`--copy-resources`) plus every warning from `safari-web-extension-packager` and our manifest check. Pending the first run. |
-| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-macos-unsigned-app` (`*-macos-unsigned.app.zip`) | Unsigned macOS `.app` with embedded Safari Web Extension `.appex`. Pending the first run. |
-| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-ios-simulator-app` (`*-ios-simulator.app.zip`) | Unsigned iOS Simulator `.app` with embedded `.appex` (`generic/platform=iOS Simulator`). Pending the first run. |
+| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-xcode-project` (`*-xcode-project.zip`, `packager-report.txt`, `manifest-audit.txt`) | Self-contained Xcode project (`--copy-resources`) plus every warning from `safari-web-extension-packager` and our manifest check. |
+| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-macos-unsigned-app` (`*-macos-unsigned.app.zip`) | Unsigned macOS `.app` with embedded Safari Web Extension `.appex`. |
+| `Safari Extension` / `package-and-build` | `xcode-27` | `safari-ios-simulator-app` (`*-ios-simulator.app.zip`) | Unsigned iOS Simulator `.app` with embedded `.appex` (`generic/platform=iOS Simulator`). |
 | `Scripts` / `selftest` | `ubuntu-slim` | None | Runs `ci/selftest.sh` to check shell syntax, starter manifest/icons, compatibility detection, and mocked conversion/build scripts. |
 
 ## Signing from Windows (no Mac required)
@@ -105,7 +105,7 @@ Verification status:
 
 - **Checked offline (`ci/selftest.sh`):** `bash -n` on all 7 scripts, starter manifest and PNG icon sizes, Chrome-only key/permission and missing-file checks, `ci/xcode.sh 27` Release Candidate skipping, mocked `ci/convert.sh` / `ci/build-macos.sh` / `ci/build-ios.sh` (including multi-line warning capture, platform-named apps, and single-platform skips), workflow permissions/pinned actions, and `.gitattributes` LF rules.
 - **Run on a Mac mini M6 (Xcode 27.3, December 30, 2026, outside GitHub Actions):** `xcrun safari-web-extension-packager` (5 s), unsigned macOS app + `.appex` build (11 s), and unsigned iOS Simulator app + `.appex` build (9 s), 6 of 6 checks passing in 34 s.
-- **Pending the first run:** live GitHub Actions `xcode-27` workflow execution and uploaded artifacts (`safari-xcode-project`, `safari-macos-unsigned-app`, `safari-ios-simulator-app`).
+- **Run on GitHub's Mac:** all three builds and their files, with Xcode 27.2 on `xcode-27` ([run](https://github.com/Meridian-15/safari-extension-without-a-mac/actions/runs/52649429963)).
 - **Not tried:** clicking through App Store Connect's live browser packager UI, real Apple code signing and Windows OpenSSL `.p12` export against an Apple `.cer`, opening the unsigned `.app` inside real Safari or the iOS Simulator, and live single-platform (`--macos-only` / `--ios-only`) packager runs.
 
 ---
