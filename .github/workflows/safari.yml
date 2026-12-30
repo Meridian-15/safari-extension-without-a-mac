@@ -1,0 +1,90 @@
+name: Safari Extension
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      extension_dir:
+        description: Folder containing manifest.json
+        type: string
+        default: extension
+      app_name:
+        description: Generated Safari app name
+        type: string
+        default: SafariExtStarter
+      bundle_id:
+        description: Reverse-DNS bundle identifier
+        type: string
+        default: com.example.safariextstarter
+      platforms:
+        description: Target platforms to generate and build
+        type: choice
+        default: both
+        options:
+          - both
+          - macos
+          - ios
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  XCODE_MAJOR: '27'
+  CI_EXTENSION_DIR: ${{ inputs.extension_dir || 'extension' }}
+  CI_APP_NAME: ${{ inputs.app_name || 'SafariExtStarter' }}
+  CI_BUNDLE_ID: ${{ inputs.bundle_id || 'com.example.safariextstarter' }}
+  CI_PLATFORMS: ${{ inputs.platforms || 'both' }}
+  CI_CONFIGURATION: Debug
+
+jobs:
+  # Runs on every push and PR with no Apple account: checks manifest.json,
+  # converts with xcrun safari-web-extension-packager, prints what Safari flags,
+  # compiles macOS and iOS Simulator targets unsigned, and uploads the Xcode project.
+  package-and-build:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: ci/xcode.sh "${{ env.XCODE_MAJOR }}"
+      - name: Check manifest.json for Safari compatibility
+        run: ci/check-manifest.sh
+      - name: Convert Chrome extension with safari-web-extension-packager
+        run: ci/convert.sh
+      - name: Upload generated Xcode project and compatibility report
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: safari-xcode-project
+          path: |
+            ci-out/*-xcode-project.zip
+            ci-out/packager-report.txt
+            ci-out/manifest-audit.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build macOS app and Safari Web Extension unsigned
+        if: ${{ env.CI_PLATFORMS != 'ios' }}
+        run: ci/build-macos.sh
+      - name: Upload unsigned macOS app
+        if: ${{ env.CI_PLATFORMS != 'ios' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: safari-macos-unsigned-app
+          path: ci-out/*-macos-unsigned.app.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build iOS Simulator app and Safari Web Extension unsigned
+        if: ${{ env.CI_PLATFORMS != 'macos' }}
+        run: ci/build-ios.sh
+      - name: Upload unsigned iOS Simulator app
+        if: ${{ env.CI_PLATFORMS != 'macos' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: safari-ios-simulator-app
+          path: ci-out/*-ios-simulator.app.zip
+          if-no-files-found: error
+          retention-days: 14

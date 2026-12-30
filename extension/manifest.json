@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Safari Extension Starter",
+  "version": "1.0.0",
+  "description": "Minimal Manifest V3 Chrome extension ready to convert for Safari on macOS and iOS.",
+  "icons": {
+    "48": "images/icon-48.png",
+    "128": "images/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "48": "images/icon-48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://example.com/*"],
+      "js": ["content.js"]
+    }
+  ],
+  "permissions": ["storage"]
+}

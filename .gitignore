@@ -1,0 +1,17 @@
+# CI outputs and generated Xcode projects
+ci-out/
+safari-out/
+DerivedData/
+
+# Signing files (never commit)
+*.p12
+*.cer
+*.pem
+*.key
+*.csr
+*.mobileprovision
+*.p8
+
+# OS
+.DS_Store
+Thumbs.db
