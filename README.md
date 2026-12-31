@@ -4,6 +4,8 @@ For a plain JavaScript, HTML, and CSS extension, Apple's [Safari Web Extension P
 
 This template adds what App Store Connect does not give you: a free public GitHub Actions workflow on `xcode-27` with no Apple account required. It checks `manifest.json` for Chrome-to-Safari gaps, runs `xcrun safari-web-extension-packager` and prints what Safari flags, compiles the macOS and iOS Simulator apps unsigned, and uploads the self-contained Xcode project as a `.zip` for Git, native Swift code, or Developer ID distribution outside the Mac App Store.
 
+We're [Roomier](https://roomier.dev), and we rent out Macs. If you need a real Safari window and Web Inspector to look for a fault, you can open both on a rented Mac mini M6, with its desktop in your browser. Xcode 27.3 and the iPhone simulator are on it, and nobody asks for your ID. It's [US$15 a day](https://roomier.dev/mac/order?for=day&from=github), US$59 a week or US$139 a month. [What it's good for](#when-you-need-real-safari-and-web-inspector)
+
 ## Start without renting a Mac
 
 ### Option 1: App Store Connect in your browser (plain web extensions, Apple Developer account)
