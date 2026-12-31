@@ -91,7 +91,7 @@ Never commit `app.key`. For automated App Store Connect uploads, create an API k
 
 GitHub Actions and App Store Connect package and compile your extension, but neither gives you a live Safari window or Web Inspector to debug WebKit CSS, content scripts, popups, or service-worker bugs. We're [Roomier](https://roomier.dev/docs/macs), and we rent a whole 16 GB Mac mini M6 in Calgary (12 cores, 245 GB of disk with 130 GB free, macOS 27) with Xcode 27.3 and the iPhone simulator already on it, no ID check, and the macOS desktop in your browser.
 
-`npx -y roomier up` is for Expo, React Native, Flutter, Capacitor, Tauri, Electron, and plain Xcode projects, not a raw browser extension folder before conversion, so connect over `npx -y roomier ssh` or the browser desktop (standard user by default, no `sudo` needed; administrator rights are available if you say so when you order, same price, with less memory). It costs US$139 a month and you can leave on any day and [pay only for the days you had it](https://roomier.dev/mac/order?for=month), or take a day (US$15) or a week (US$59) that ends by itself.
+`npx -y roomier up` is for Expo, React Native, Flutter, Capacitor, Tauri, Electron, and plain Xcode projects, not a raw browser extension folder before conversion, so connect over `npx -y roomier ssh` or the browser desktop (standard user by default, no `sudo` needed; administrator rights are available if you say so when you order, same price, with less memory). It costs US$139 a month and you can leave on any day and [pay only for the days you had it](https://roomier.dev/mac/order?for=month&from=github), or take [a day (US$15)](https://roomier.dev/mac/order?for=day&from=github) or a week (US$59) that ends by itself.
 
 ## Pinned versions and what was checked
 
